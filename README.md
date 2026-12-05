@@ -1,7 +1,7 @@
 # FALCON LEDGER
 
 <p align="center">
-  <img src="Falcon%20Ledger.png" width="120" height="120" alt="Falcon Ledger icon">
+  <img src="icon.svg" width="120" height="120" alt="Falcon Ledger icon">
 </p>
 
 > Personal finance tracker — single-file PWA with Bloomberg-terminal aesthetic.
@@ -71,11 +71,10 @@ All data is stored in your browser's localStorage under the key `expenseTrackerP
 
 ```
 Falcon Ledger/
-  Falcon Ledger.html   — single-file application
-  Falcon Ledger.png    — PWA icon (1254×1254)
+  index.html           — single-file application
   manifest.json        — PWA manifest
   sw.js                — service worker
-  icon.svg             — SVG icon fallback
+  icon.svg             — app icon
 ```
 
 ## Tech
