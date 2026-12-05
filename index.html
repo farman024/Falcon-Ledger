@@ -425,6 +425,8 @@
   <!-- Monthly Chart -->
   <div class="card">
     <div class="card-title"><span>Monthly Overview</span> <div class="chart-tabs"><span class="chart-tab active" id="tabBar" onclick="switchChart('bar')">BAR</span><span class="chart-tab" id="tabPie" onclick="switchChart('pie')">PIE</span></div></div>
+    <div id="pieKind" class="chart-tabs" style="display:none;margin:8px 0 0"><span class="chart-tab active" id="pieKindExpense" onclick="setPieKind('expense')">EXPENSE</span><span class="chart-tab" id="pieKindIncome" onclick="setPieKind('income')">INCOME</span></div>
+    <div id="pieNav" class="pagination" style="display:none"><button class="page-btn" id="pieMonthPrev" onclick="shiftPieMonth(-1)">&#8249;</button><span class="page-info" id="pieMonthLabel"></span><button class="page-btn" id="pieMonthNext" onclick="shiftPieMonth(1)">&#8250;</button></div>
     <div id="chartArea"><div class="chart-wrap"><canvas id="monthlyChart"></canvas></div></div>
   </div>
 
@@ -1072,18 +1074,45 @@ if (sampleMode) {
     render();
   }
 
+  let pieMonth = null;
+  let pieKind = 'expense';
+  function setPieKind(k) { if (k === pieKind) return; sfx('click'); pieKind = k; buildChart(); }
+  function shiftPieMonth(d) {
+    const now = new Date();
+    const curKey = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+    const keys = [...new Set([...data.filter(t => t.type === pieKind && t.date).map(t => t.date.slice(0,7)), curKey])].sort();
+    const i = keys.indexOf(pieMonth);
+    const n = keys[i + d];
+    if (!n) return;
+    sfx('click'); pieMonth = n; buildChart();
+  }
+
   function buildPieChart() {
     const area = document.getElementById('chartArea');
     const cats = getAllCats();
     const catData = {};
     cats.forEach(c => catData[c] = 0);
     const now = new Date();
-    const monthKey = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
-    data.filter(t => t.date.startsWith(monthKey) && t.type === 'expense').forEach(t => catData[t.category] += txDisplayAmount(t));
-    const hasData = cats.some(c => catData[c] > 0);
+    const curKey = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+    const expMonths = [...new Set(data.filter(t => t.type === pieKind && t.date).map(t => t.date.slice(0,7)))].sort();
+    if (!pieMonth || (pieMonth !== curKey && !expMonths.includes(pieMonth))) pieMonth = expMonths.includes(curKey) || !expMonths.length ? curKey : expMonths[expMonths.length-1];
+    const monthKey = pieMonth;
+    const allKeys = [...new Set([...expMonths, curKey])].sort();
+    const mi = allKeys.indexOf(monthKey);
+    document.getElementById('pieNav').style.display = 'flex';
+    document.getElementById('pieKind').style.display = 'flex';
+    document.getElementById('pieKindExpense').classList.toggle('active', pieKind === 'expense');
+    document.getElementById('pieKindIncome').classList.toggle('active', pieKind === 'income');
+    const [py, pm] = monthKey.split('-');
+    document.getElementById('pieMonthLabel').textContent = new Date(+py, +pm-1, 1).toLocaleString('en-IN', {month:'long', year:'numeric'}).toUpperCase();
+    document.getElementById('pieMonthPrev').disabled = mi <= 0;
+    document.getElementById('pieMonthNext').disabled = mi >= allKeys.length-1;
+    data.filter(t => t.date.startsWith(monthKey) && t.type === pieKind).forEach(t => { if (catData[t.category] === undefined) catData[t.category] = 0; catData[t.category] += txDisplayAmount(t); });
+    const pieCats = Object.keys(catData);
+    const hasData = pieCats.some(c => catData[c] > 0);
     if (!hasData) {
       if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
-      area.innerHTML = '<div class="chart-empty"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a10 10 0 0 1 10 10H12z"/></svg><br>No expenses this month</div>';
+      area.innerHTML = '<div class="chart-empty"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a10 10 0 0 1 10 10H12z"/></svg><br>No ' + (pieKind === 'income' ? 'income' : 'expenses') + ' in this month</div>';
       return;
     }
     if (!document.getElementById('pieChart')) {
@@ -1094,7 +1123,7 @@ if (sampleMode) {
     const pieColors = ['#ffd700','#00ff88','#ff4757','#a78bfa','#3b82f6','#f97316','#64748b'];
     const isDark = !document.documentElement.classList.contains('light-mode');
     const labelColor = isDark ? '#F2F2F2' : '#4a5a68';
-    const filteredCats = cats.filter(c => catData[c] > 0);
+    const filteredCats = pieCats.filter(c => catData[c] > 0);
     chartInstance = new Chart(ctx, {
       type: 'doughnut',
       data: {
@@ -1288,6 +1317,8 @@ if (sampleMode) {
 
   function buildChart() {
     if (chartMode === 'pie') return buildPieChart();
+    document.getElementById('pieNav').style.display = 'none';
+    document.getElementById('pieKind').style.display = 'none';
     const isDark = !document.documentElement.classList.contains('light-mode');
     const gridColor = isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.06)';
     const labelColor = isDark ? '#F2F2F2' : '#4a5a68';
