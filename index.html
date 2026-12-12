@@ -593,9 +593,9 @@
     <div class="settings-section">
       <div class="settings-label"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg> Data — Import / Export</div>
       <div class="settings-grid">
-        <button class="settings-btn" onclick="exportJSON();closeModal('settingsModal')"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> JSON</button>
+        <button class="settings-btn" title="Download a transaction backup (does not include settings or budgets)" aria-label="Export JSON transaction backup" onclick="exportJSON();closeModal('settingsModal')"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> JSON</button>
         <button class="settings-btn" onclick="document.getElementById('importInput').click();closeModal('settingsModal')"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Import</button>
-        <button class="settings-btn csv" onclick="exportCSV();closeModal('settingsModal')"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> CSV</button>
+        <button class="settings-btn csv" title="Export transactions for a spreadsheet" aria-label="Export transactions as CSV" onclick="exportCSV();closeModal('settingsModal')"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> CSV</button>
         <button class="settings-btn" onclick="exportPDF();closeModal('settingsModal')"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg> PDF</button>
       </div>
     </div>
@@ -782,7 +782,11 @@ if (sampleMode) {
   function renderCatList(){
     const el=document.getElementById('catList'); if(!el) return;
     if(!customCats.length){ el.innerHTML='<div style="font-size:12px;color:var(--readable-text-dim);padding:6px 0">No custom categories yet</div>'; return; }
-    el.innerHTML=customCats.map(c=>`<div style="display:flex;align-items:center;justify-content:space-between;padding:7px 10px;background:var(--bg);border:1px solid var(--border);margin-bottom:6px"><span style="font-size:11px;color:var(--text-bright)">${escHtml(c)}</span><button onclick="deleteCategory('${c.replace(/'/g,"\\'")}')" style="background:none;border:1px solid var(--border);color:var(--text-dim);width:24px;height:24px;cursor:pointer;display:flex;align-items:center;justify-content:center">×</button></div>`).join('');
+    el.innerHTML=customCats.map(c=>`<div style="display:flex;align-items:center;justify-content:space-between;padding:7px 10px;background:var(--bg);border:1px solid var(--border);margin-bottom:6px"><span style="font-size:11px;color:var(--text-bright)">${escHtml(c)}</span><button type="button" style="background:none;border:1px solid var(--border);color:var(--text-dim);width:24px;height:24px;cursor:pointer;display:flex;align-items:center;justify-content:center">×</button></div>`).join('');
+    el.querySelectorAll("button").forEach((button, i) => {
+      const category = customCats[i];
+      button.addEventListener("click", () => deleteCategory(category));
+    });
   }
   function addCategory(){
     const inp=document.getElementById('catInput'); if(!inp) return;
@@ -887,7 +891,7 @@ if (sampleMode) {
   function save() {
     ledgerStorage.setItem('expenseTrackerPro_v4', JSON.stringify(data));
     lastSaved = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-    ledgerStorage.setItem('falcon_saved_at', lastSaved);
+    try { ledgerStorage.setItem('falcon_saved_at', lastSaved); } catch {}
     document.getElementById('saveIndicator').textContent = 'Saved at ' + lastSaved;
   }
 
@@ -1047,19 +1051,27 @@ if (sampleMode) {
     render();
   }
 
-   function exportCSV() {
+  function csvCell(value) {
+    const text = String(value ?? '');
+    return /[",\r\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+  }
+
+  function exportCSV() {
     if (!data.length) return toast('No data to export!', 'error');
-    const rows = [['Date','Title','Category','Type','Amount ('+currency+')','Currency','Note','Recurring','Frequency']];
+    sfx('export');
+    // Keep the original spreadsheet columns; use the extra pair for a lossless reimport.
+    const rows = [['Date','Title','Category','Type','Amount ('+currency+')','Currency','Note','Recurring','Frequency','Original Amount','Original Currency']];
     [...data].sort((a,b) => a.date.localeCompare(b.date)).forEach(t => {
-      const v=Math.round(txDisplayAmount(t)*100)/100;
-      rows.push([t.date, `"${t.title.replace(/"/g,'""')}"`, t.category, t.type, v, currency, `"${(t.note||'').replace(/"/g,'""')}"`, t.recurring ? 'Yes' : 'No', t.recurringFreq || '']);
+      const displayed = Math.round(txDisplayAmount(t)*100)/100;
+      rows.push([t.date, t.title, t.category, t.type, displayed, currency, t.note,
+        t.recurring ? 'Yes' : 'No', t.recurring ? t.recurringFreq || 'monthly' : '',
+        t.amount, t.currency || currency]);
     });
-    const csv = rows.map(r => r.join(',')).join('\n');
-    const blob = new Blob([csv], { type: 'text/csv' });
+    const blob = new Blob([rows.map(r => r.map(csvCell).join(',')).join('\r\n')], { type: 'text/csv' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `expenses_${new Date().toISOString().slice(0,10)}.csv`;
+    a.download = 'expenses_' + new Date().toISOString().slice(0,10) + '.csv';
     a.click();
     URL.revokeObjectURL(url);
     toast('CSV exported!');
@@ -1585,84 +1597,198 @@ if (sampleMode) {
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `falcon_ledger_${new Date().toISOString().slice(0,10)}.json`;
+    a.download = 'falcon_ledger_' + new Date().toISOString().slice(0,10) + '.json';
     a.click();
     URL.revokeObjectURL(a.href);
-    toast('Data exported!');
+    toast('Transaction backup exported!');
+  }
+
+  // Parse complete logical rows, not physical lines: notes may contain quotes, commas or line breaks.
+  function parseLedgerCSV(text) {
+    text = text.replace(/^\uFEFF/, '');
+    const rows = [];
+    let row = [], field = '', quoted = false, afterQuote = false;
+    const endField = () => { row.push(field); field = ''; afterQuote = false; };
+    const endRow = () => {
+      endField();
+      if (row.some(value => value.trim())) rows.push(row);
+      row = [];
+    };
+    for (let i = 0; i < text.length; i++) {
+      const char = text[i];
+      if (quoted) {
+        if (char === '"' && text[i + 1] === '"') { field += '"'; i++; }
+        else if (char === '"') { quoted = false; afterQuote = true; }
+        else field += char;
+      } else if (char === ',') {
+        endField();
+      } else if (char === '\r' || char === '\n') {
+        endRow();
+        if (char === '\r' && text[i + 1] === '\n') i++;
+      } else if (afterQuote && /[ \t]/.test(char)) {
+        // Accept padding outside an already closed quoted field.
+      } else if (afterQuote || (char === '"' && field.trim())) {
+        throw new Error('Unexpected quote or text on row ' + (rows.length + 1) + '.');
+      } else if (char === '"') {
+        field = '';
+        quoted = true;
+      } else {
+        field += char;
+      }
+    }
+    if (quoted) throw new Error('Unclosed quote on row ' + (rows.length + 1) + '.');
+    endRow();
+    return rows;
+  }
+
+  function validLedgerDate(date) {
+    if (typeof date !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(date)) return false;
+    const day = new Date(date + 'T00:00:00Z');
+    return Number.isFinite(+day) && day.toISOString().slice(0, 10) === date;
+  }
+
+  const transactionFrequencies = ['daily', 'weekly', 'fortnightly', 'monthly', 'quarterly', 'yearly'];
+  function normalizeImportedTransaction(t) {
+    if (!t || typeof t !== 'object' || Array.isArray(t)) throw new Error('Invalid transaction.');
+    if (!validLedgerDate(t.date)) throw new Error('Use a valid date in YYYY-MM-DD format.');
+    if (typeof t.title !== 'string' || !t.title.trim()) throw new Error('Missing transaction title.');
+    if (typeof t.amount !== 'number' || !Number.isFinite(t.amount) || t.amount <= 0) throw new Error('Amount must be a positive number.');
+    if (t.type !== 'income' && t.type !== 'expense') throw new Error('Type must be income or expense.');
+    if (t.category != null && typeof t.category !== 'string') throw new Error('Invalid category.');
+    if (t.note != null && typeof t.note !== 'string') throw new Error('Invalid note.');
+    if (t.recurring != null && typeof t.recurring !== 'boolean') throw new Error('Invalid recurring flag.');
+    const txCurrency = t.currency || currency;
+    if (typeof txCurrency !== 'string' || !Object.hasOwn(CURRENCIES, txCurrency)) throw new Error('Unsupported currency.');
+    const freq = t.recurring ? (t.recurringFreq || 'monthly') : undefined;
+    if (freq && !transactionFrequencies.includes(freq)) throw new Error('Unknown recurring frequency.');
+    return {date:t.date, title:t.title, amount:t.amount, category:t.category?.trim() || 'Other',
+      type:t.type, note:t.note ?? '', recurring:!!t.recurring, recurringFreq:freq, currency:txCurrency};
+  }
+
+  function csvAmount(value) {
+    const text = value.trim().replace(/^(?:[₹$€£¥]|AED|SAR|CHF|INR|USD|EUR|GBP|JPY|CAD|AUD|SGD|CNY)\s*/i, '');
+    if (!/^\+?(?:\d+|\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})*,\d{3})(?:\.\d+)?(?:e[+-]?\d+)?$|^\+?\.\d+(?:e[+-]?\d+)?$/i.test(text)) return NaN;
+    return Number(text.replace(/,/g, ''));
+  }
+
+  function csvTransactions(text) {
+    const [header = [], ...rows] = parseLedgerCSV(text);
+    const columns = header.map(label => label.trim().toLowerCase());
+    const dateIdx = columns.indexOf('date'), titleIdx = columns.indexOf('title');
+    const catIdx = columns.findIndex(c => c === 'category' || c === 'categories');
+    const typeIdx = columns.indexOf('type');
+    const amtIdx = columns.findIndex(c => /^amount(?:\s*\([a-z]{3}\))?$/.test(c));
+    const curIdx = columns.indexOf('currency'), noteIdx = columns.indexOf('note') !== -1 ? columns.indexOf('note') : columns.indexOf('notes');
+    const recurIdx = columns.indexOf('recurring'), freqIdx = columns.indexOf('frequency');
+    const originalAmountIdx = columns.indexOf('original amount'), originalCurrencyIdx = columns.indexOf('original currency');
+    if ([dateIdx, titleIdx, amtIdx].some(i => i < 0)) throw new Error('Missing required columns: Date, Title, Amount.');
+    if ((originalAmountIdx >= 0) !== (originalCurrencyIdx >= 0)) throw new Error('Include both Original Amount and Original Currency.');
+    if (!rows.length) throw new Error('No transactions found.');
+    const headerCurrency = columns[amtIdx].match(/\(([a-z]{3})\)$/)?.[1]?.toUpperCase() || '';
+    return rows.map((row, i) => {
+      try {
+        if (row.length > columns.length) throw new Error('More fields than the header. Quote any text containing a comma.');
+        const field = idx => row[idx] ?? '';
+        const origAmount = field(originalAmountIdx).trim(), origCurrency = field(originalCurrencyIdx).trim();
+        if (!!origAmount !== !!origCurrency) throw new Error('Original amount and currency must both be filled in.');
+        const requestedType = field(typeIdx).trim().toLowerCase() || 'expense';
+        const freq = field(freqIdx).trim().toLowerCase();
+        const repeatFlag = field(recurIdx).trim().toLowerCase();
+        if (repeatFlag && !['yes','no','true','false','1','0'].includes(repeatFlag)) throw new Error('Recurring must be Yes or No.');
+        const recurring = repeatFlag ? ['yes','true','1'].includes(repeatFlag) : !!freq;
+        return normalizeImportedTransaction({
+          date:field(dateIdx).trim(), title:field(titleIdx),
+          amount:csvAmount(origAmount || field(amtIdx)),
+          category:field(catIdx), type: requestedType === 'inc' ? 'income' : requestedType === 'exp' ? 'expense' : requestedType,
+          note:field(noteIdx), recurring, recurringFreq:freq,
+          currency:(origCurrency || field(curIdx).trim() || headerCurrency || currency).toUpperCase()
+        });
+      } catch (err) { throw new Error('Row ' + (i + 2) + ': ' + err.message); }
+    });
+  }
+
+  function transactionKey(t) {
+    return JSON.stringify([t.date, t.title, t.amount, t.category || 'Other', t.type,
+      t.note || '', t.currency || currency, t.recurring ? t.recurringFreq || 'monthly' : '']);
+  }
+
+  function mergeCsvTransactions(imported) {
+    // Count copies rather than collapsing a Set: identical legitimate payments in a file stay separate.
+    const existingCounts = new Map();
+    const usedIds = new Set();
+    for (const t of data) {
+      const key = transactionKey(t);
+      existingCounts.set(key, (existingCounts.get(key) || 0) + 1);
+      usedIds.add(t.id);
+    }
+    const added = [];
+    let id = Date.now();
+    for (const t of imported) {
+      const key = transactionKey(t), count = existingCounts.get(key) || 0;
+      if (count) { existingCounts.set(key, count - 1); continue; }
+      while (usedIds.has(id)) id++;
+      added.push({id:id++, ...t});
+    }
+    return added;
+  }
+
+  function commitImportedTransactions(next) {
+    const previous = data;
+    data = next;
+    try { save(); }
+    catch { data = previous; throw new Error('This device could not save the import. Existing transactions were not replaced.'); }
+    const categories = new Set(getAllCats());
+    for (const t of next) {
+      if (!categories.has(t.category)) { customCats.push(t.category); categories.add(t.category); }
+    }
+    saveCats();
+    populateCategorySelects();
+    renderCatList();
+    render();
   }
 
   function handleImport(e) {
     const file = e.target.files[0];
     if (!file) return;
-    if (file.name.endsWith('.csv')) { importCSV(e); return; }
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      try {
-        const imported = JSON.parse(ev.target.result);
-        if (!Array.isArray(imported)) throw 'invalid';
-        // collect custom categories from import
-        imported.forEach(t=>{ if(t.category && !DEFAULT_CATS.includes(t.category) && !customCats.includes(t.category)){ customCats.push(t.category); }});
-        if(imported.some(t=> t.category && !DEFAULT_CATS.includes(t.category))){ saveCats(); populateCategorySelects(); renderCatList(); }
-        data = imported;
-        save(); render();
-        toast(imported.length + ' transactions imported!');
-      } catch { toast('Invalid JSON file!', 'error'); }
-    };
-    reader.readAsText(file);
     e.target.value = '';
-  }
-
-  function importCSV(e) {
-    const file = e.target.files[0];
-    if (!file) return;
+    const isCSV = /\.csv$/i.test(file.name);
+    if (!isCSV && !/\.json$/i.test(file.name)) return toast('Choose a CSV or JSON file.', 'error');
     const reader = new FileReader();
+    reader.onerror = () => toast('Could not read the import file.', 'error');
     reader.onload = (ev) => {
       try {
-        const lines = ev.target.result.split('\n').map(l => l.trim()).filter(l => l);
-        if (lines.length < 2) throw 'empty';
-        const header = lines[0].toLowerCase().split(',').map(h => h.trim().replace(/"/g,''));
-        const dateIdx = header.findIndex(h => h.includes('date'));
-        const titleIdx = header.findIndex(h => h.includes('title'));
-        const catIdx = header.findIndex(h => h.includes('categ'));
-        const typeIdx = header.findIndex(h => h.includes('type'));
-        const amtIdx = header.findIndex(h => h.includes('amount'));
-        if (dateIdx < 0 || titleIdx < 0 || amtIdx < 0) throw 'Missing required columns (date, title, amount)';
-        let count = 0;
-        for (let i = 1; i < lines.length; i++) {
-          const cols = parseCSVLine(lines[i]);
-          const date = (cols[dateIdx] || '').trim();
-          const title = (cols[titleIdx] || '').trim();
-          const amount = parseFloat((cols[amtIdx] || '').replace(/[^0-9.\-]/g,''));
-          if (!title || isNaN(amount) || amount <= 0 || !date) continue;
-          const category = catIdx >= 0 ? (cols[catIdx] || '').trim() : 'Other';
-          const type = typeIdx >= 0 ? ((cols[typeIdx] || '').toLowerCase().includes('inc') ? 'income' : 'expense') : 'expense';
-          if (!getAllCats().includes(category) && category) { if(!customCats.includes(category) && !DEFAULT_CATS.includes(category)){ customCats.push(category); saveCats(); } }
-          const curIdx = header.findIndex(h=> h.includes('currenc'));
-          const curVal = curIdx>=0 ? (cols[curIdx]||'').trim().toUpperCase() : '';
-          const txCur = curVal && CURRENCIES[curVal] ? curVal : currency;
-          data.push({ id: Date.now() + count, title, amount, date, category, type, note: '', recurring: false, currency: txCur });
-          count++;
+        const text = ev.target.result;
+        if (isCSV) {
+          const imported = csvTransactions(text), added = mergeCsvTransactions(imported);
+          if (added.length) commitImportedTransactions(data.concat(added));
+          const skipped = imported.length - added.length;
+          return toast(added.length + ' imported' + (skipped ? '; ' + skipped + ' already in Ledger' : '') + '.');
         }
-        if (!count) throw 'No valid transactions found';
-        populateCategorySelects(); renderCatList();
-        save(); render();
-        toast(count + ' transactions imported from CSV!');
-      } catch (msg) { toast('CSV import failed: ' + (msg || 'unknown'), 'error'); }
+        const imported = JSON.parse(text.replace(/^\uFEFF/, ''));
+        if (!Array.isArray(imported)) throw new Error('Choose a Falcon Ledger transaction backup.');
+        const usedIds = new Set();
+        let nextId = Date.now();
+        const restored = imported.map((t, i) => {
+          try {
+            const row = normalizeImportedTransaction(t);
+            let id = t.id;
+            if (!Number.isSafeInteger(id) || id < 0 || usedIds.has(id)) {
+              while (usedIds.has(nextId)) nextId++;
+              id = nextId++;
+            }
+            usedIds.add(id);
+            return {id, ...row};
+          } catch (err) { throw new Error('Transaction ' + (i + 1) + ': ' + err.message); }
+        });
+        if (!window.confirm('Replace all ' + data.length + ' existing transactions with ' + restored.length +
+          ' from this JSON backup? Budgets, profile, and settings are not replaced. Export a current backup first if needed.')) {
+          return toast('Restore cancelled. No changes made.');
+        }
+        commitImportedTransactions(restored);
+        toast(restored.length + ' transactions restored.');
+      } catch (err) { toast((isCSV ? 'CSV import failed: ' : 'JSON restore failed: ') + err.message, 'error'); }
     };
     reader.readAsText(file);
-    e.target.value = '';
-  }
-
-  function parseCSVLine(line) {
-    const result = [];
-    let current = '', inQuotes = false;
-    for (let i = 0; i < line.length; i++) {
-      if (line[i] === '"') { inQuotes = !inQuotes; continue; }
-      if (line[i] === ',' && !inQuotes) { result.push(current); current = ''; continue; }
-      current += line[i];
-    }
-    result.push(current);
-    return result;
   }
 
   function exportPDF() {

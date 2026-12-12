@@ -65,6 +65,12 @@ Track income, expenses, budgets, and recurring transactions. Works offline. No s
 4. Export data via JSON, CSV, or PDF
 5. Install as PWA for offline use
 
+### Back up and restore transactions
+
+- **JSON** is the transaction backup. Restore validates the file and asks before replacing all current transactions. Budgets, profile, and settings are not included or replaced. Existing JSON transaction exports still work.
+- **CSV** adds new transactions and skips matching copies already in the ledger. If the file contains two identical transactions, both can be kept. The original amount and currency fields retain transaction values while the existing display amount and currency columns stay useful in spreadsheets.
+- Older CSV files only have the exported display amount and currency. Those figures are imported as provided; the original currency cannot be recovered from a file that did not record it.
+
 All data is stored in your browser's localStorage under the key `expenseTrackerPro_v4`.
 
 ## Project Structure
